@@ -52,6 +52,12 @@ export const getShellCommand = (): { shell: string; args: string[] } => {
   return { shell: 'sh', args: ['-c'] };
 };
 
+export const formatCommandError = (result: CommandResult): string => {
+  const details = [result.stderr, result.stdout].filter(Boolean).join('\n');
+  const summary = `Command failed with exit code ${result.exitCode}`;
+  return details ? `${summary}:\n${details}` : `${summary} (no output; check that file paths are absolute and exist)`;
+};
+
 export const executeShellCommand = async (
   command: string | PlatformCommands,
   context: TemplateContext,

@@ -2,7 +2,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { MCPConfig, ServerOptions } from '../types/config.js';
-import { createMCPToolFromDefinition, createToolExecutor } from './tools.js';
+import { createMCPToolFromDefinition, createToolExecutor, formatCommandError } from './tools.js';
 import { createContextLogger } from '../utils/logger.js';
 
 const logger = createContextLogger('server');
@@ -79,7 +79,7 @@ export class MCPWrapperServer {
           content: [
             {
               type: 'text' as const,
-              text: `Error: ${result.stderr || 'Command failed'}`
+              text: `Error: ${formatCommandError(result)}`
             }
           ],
           isError: true
