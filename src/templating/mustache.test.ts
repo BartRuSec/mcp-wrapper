@@ -6,7 +6,7 @@ import { preprocessContext } from '../security/sanitizer.js';
 describe('renderSecureTemplate - Apache Tika filepath with spaces', () => {
   const createTestContext = () => ({
     allowedPaths: ['./'],
-    policyManager: new SecurityPolicyManager({ level: 'moderate' }),
+    policyManager: new SecurityPolicyManager('moderate'),
     escapeMode: 'quote' as const
   });
 
