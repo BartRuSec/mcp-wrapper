@@ -1,0 +1,174 @@
+# Apache Tika Document Extraction MCP Server
+#
+# This configuration provides MCP tools for extracting text content and metadata
+# from various document formats using Apache Tika.
+#
+# Prerequisites:
+# - Apache Tika installed (download tika-app.jar from https://tika.apache.org/)
+# - Java runtime environment installed
+# - Place tika-app.jar in the current directory or update the path below
+#
+# Setup:
+#   1. Download tika-app.jar: https://tika.apache.org/download.html
+#   2. Place tika-app.jar in current directory: ./tika-app.jar
+#   3. Ensure Java is installed: java -version
+#
+# Usage:
+#   mcp-wrapper --config examples/apache-tika.yaml --log-level debug
+
+# Security configuration
+security:
+  level: moderate
+  auditLogging: true
+  maxExecutionTimeout: 60  # Tika can take time for large documents
+
+# Tool definitions
+tools:
+  extract_text:
+    name: "Extract Text from Document"
+    description: "Extract plain text content from various document formats (PDF, DOCX, XLSX, PPTX, HTML, etc.) using Apache Tika. Supports 1000+ file formats."
+    escapeMode: quote
+    input:
+      type: object
+      properties:
+        file_path:
+          type: string
+          description: "Path to the document file to extract text from (relative to current directory)"
+          security: filepath
+        encoding:
+          type: string
+          description: "Output text encoding (default: UTF-8)"
+          default: "UTF-8"
+          enum: ["UTF-8", "ISO-8859-1", "ASCII"]
+      required: [file_path]
+    cmd:
+      win: "java -jar .\\tika-app.jar --text --encoding={{encoding}} {{file_path}}"
+      unix: "java -jar ./tika-app.jar --text --encoding={{encoding}} {{file_path}}"
+      macos: "java -jar ./tika-app.jar --text --encoding={{encoding}} {{file_path}}"
+      default: "java -jar ./tika-app.jar --text --encoding={{encoding}} {{file_path}}"
+
+  extract_metadata:
+    name: "Extract Document Metadata"
+    description: "Extract metadata from documents including title, author, creation date, modification date, page count, and other properties using Apache Tika."
+    escapeMode: quote
+    input:
+      type: object
+      properties:
+        file_path:
+          type: string
+          description: "Path to the document file to extract metadata from (relative to current directory)"
+          security: filepath
+        format:
+          type: string
+          description: "Output format for metadata"
+          default: "text"
+          enum: ["text", "json", "xml"]
+      required: [file_path]
+    cmd:
+      win: "java -jar .\\tika-app.jar --metadata --{{format}} {{file_path}}"
+      unix: "java -jar ./tika-app.jar --metadata --{{format}} {{file_path}}"
+      macos: "java -jar ./tika-app.jar --metadata --{{format}} {{file_path}}"
+      default: "java -jar ./tika-app.jar --metadata --{{format}} {{file_path}}"
+
+  detect_type:
+    name: "Detect Document Type"
+    description: "Detect the MIME type and file format of a document using Apache Tika's content-based detection (not just file extension)."
+    escapeMode: quote
+    input:
+      type: object
+      properties:
+        file_path:
+          type: string
+          description: "Path to the file to detect type (relative to current directory)"
+          security: filepath
+      required: [file_path]
+    cmd:
+      win: "java -jar .\\tika-app.jar --detect {{file_path}}"
+      unix: "java -jar ./tika-app.jar --detect {{file_path}}"
+      macos: "java -jar ./tika-app.jar --detect {{file_path}}"
+      default: "java -jar ./tika-app.jar --detect {{file_path}}"
+
+  extract_full:
+    name: "Extract Full Document Analysis"
+    description: "Extract both text content and metadata in a structured format (HTML or XML) from documents. Provides comprehensive document analysis."
+    escapeMode: quote
+    input:
+      type: object
+      properties:
+        file_path:
+          type: string
+          description: "Path to the document file to analyze (relative to current directory)"
+          security: filepath
+        output_format:
+          type: string
+          description: "Output format: html for readable format, xml for structured data"
+          default: "html"
+          enum: ["html", "xml"]
+      required: [file_path]
+    cmd:
+      win: "java -jar .\\tika-app.jar --{{output_format}} {{file_path}}"
+      unix: "java -jar ./tika-app.jar --{{output_format}} {{file_path}}"
+      macos: "java -jar ./tika-app.jar --{{output_format}} {{file_path}}"
+      default: "java -jar ./tika-app.jar --{{output_format}} {{file_path}}"
+
+  extract_language:
+    name: "Detect Document Language"
+    description: "Detect the natural language of text content in a document using Apache Tika's language detection capabilities."
+    escapeMode: quote
+    input:
+      type: object
+      properties:
+        file_path:
+          type: string
+          description: "Path to the document file (relative to current directory)"
+          security: filepath
+      required: [file_path]
+    cmd:
+      win: "java -jar .\\tika-app.jar --language {{file_path}}"
+      unix: "java -jar ./tika-app.jar --language {{file_path}}"
+      macos: "java -jar ./tika-app.jar --language {{file_path}}"
+      default: "java -jar ./tika-app.jar --language {{file_path}}"
+
+  extract_json:
+    name: "Extract Document as JSON"
+    description: "Extract document content and metadata in JSON format for easy parsing and integration with other tools."
+    escapeMode: quote
+    input:
+      type: object
+      properties:
+        file_path:
+          type: string
+          description: "Path to the document file (relative to current directory)"
+          security: filepath
+        pretty_print:
+          type: boolean
+          description: "Format JSON output with indentation for readability"
+          default: true
+      required: [file_path]
+    cmd:
+      win: "java -jar .\\tika-app.jar --json {{file_path}}"
+      unix: "java -jar ./tika-app.jar --json {{file_path}}"
+      macos: "java -jar ./tika-app.jar --json {{file_path}}"
+      default: "java -jar ./tika-app.jar --json {{file_path}}"
+
+  batch_extract:
+    name: "Batch Extract from Directory"
+    description: "Extract text from all documents in a directory. Outputs results with filenames for batch processing."
+    escapeMode: quote
+    input:
+      type: object
+      properties:
+        directory_path:
+          type: string
+          description: "Path to directory containing documents (relative to current directory)"
+          security: filepath
+        file_pattern:
+          type: string
+          description: "File pattern to match (e.g., *.pdf, *.docx)"
+          default: "*"
+      required: [directory_path]
+    cmd:
+      unix: "find {{directory_path}} -name '{{file_pattern}}' -type f -exec sh -c 'echo \"=== File: {} ===\"; java -jar ./tika-app.jar --text \"{}\"' \\;"
+      macos: "find {{directory_path}} -name '{{file_pattern}}' -type f -exec sh -c 'echo \"=== File: {} ===\"; java -jar ./tika-app.jar --text \"{}\"' \\;"
+      win: "powershell -Command \"Get-ChildItem -Path {{directory_path}} -Filter {{file_pattern}} -File | ForEach-Object { Write-Host '=== File:' $_.FullName '==='; java -jar .\\tika-app.jar --text $_.FullName }\""
+      default: "find {{directory_path}} -name '{{file_pattern}}' -type f -exec sh -c 'echo \"=== File: {} ===\"; java -jar ./tika-app.jar --text \"{}\"' \\;"
