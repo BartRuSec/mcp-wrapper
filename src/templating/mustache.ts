@@ -1,6 +1,6 @@
 import Mustache from 'mustache';
 import { TemplateContext } from '../types/config.js';
-import { preprocessContext, getEscapeFunction } from '../security/sanitizer.js';
+import { preprocessContext, getEscapeFunction, isPreEscaped } from '../security/sanitizer.js';
 import { SecurityPolicyManager } from '../security/policies.js';
 import { createContextLogger } from '../utils/logger.js';
 
@@ -37,7 +37,14 @@ export const renderSecureTemplate = (
       throw new Error(`Template validation warnings treated as errors: ${warnings.join('; ')}`);
     }
 
-    const escapeFunction = getEscapeFunction(secureContext.escapeMode);
+    const baseEscapeFunction = getEscapeFunction(secureContext.escapeMode);
+    const escapeFunction = (value: any): string => {
+      if (isPreEscaped(value)) {
+        return value.preEscaped;
+      }
+      return baseEscapeFunction(value);
+    };
+
     const rendered = Mustache.render(template, sanitizedContext, {}, {
       escape: escapeFunction
     });

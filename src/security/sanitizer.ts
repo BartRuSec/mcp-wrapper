@@ -3,8 +3,25 @@ import { basename, normalize } from 'path';
 
 export type SecurityType = 'filepath';
 
+export class PreEscapedValue {
+  constructor(public preEscaped: string) {}
+
+  toString(): string {
+    return this.preEscaped;
+  }
+
+  valueOf(): string {
+    return this.preEscaped;
+  }
+}
+
+export const preEscape = (value: string): PreEscapedValue => new PreEscapedValue(value);
+
+export const isPreEscaped = (value: any): value is PreEscapedValue =>
+  value instanceof PreEscapedValue;
+
 export interface SanitizationResult {
-  value: string;
+  value: string | PreEscapedValue;
   safe: boolean;
   warnings: string[];
 }
@@ -49,6 +66,13 @@ export const sanitizeFilePath = (value: any, allowedPaths: string[] = []): Sanit
     const isAllowed = allowedPaths.some(allowedPath => {
       const normalizedAllowed = normalize(allowedPath);
       const normalizedSanitized = normalize(sanitized);
+
+      // Handle ./ as current directory - allow any relative path
+      if (normalizedAllowed === '.' || normalizedAllowed === './') {
+        // Allow if it's a relative path (doesn't start with /)
+        return !normalizedSanitized.startsWith('/');
+      }
+
       return normalizedSanitized.startsWith(normalizedAllowed) ||
              normalizedSanitized === normalizedAllowed;
     });
@@ -62,7 +86,7 @@ export const sanitizeFilePath = (value: any, allowedPaths: string[] = []): Sanit
   sanitized = shellQuote(sanitized);
 
   return {
-    value: sanitized,
+    value: preEscape(sanitized),
     safe: warnings.length === 0,
     warnings
   };
